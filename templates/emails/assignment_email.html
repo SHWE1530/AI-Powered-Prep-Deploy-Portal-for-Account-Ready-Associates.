@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<body style="font-family: Inter, Arial, sans-serif; background:#F8FAFC; color:#0F172A; padding:24px;">
+  <div style="max-width:620px; margin:0 auto; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:28px;">
+    <h2 style="color:#2563EB; margin-top:0;">Your Client and Trainer Assignment – Prep &amp; Deploy Portal</h2>
+    <p>Hello <strong>{{ associate_name }}</strong>,</p>
+    <p>You have been automatically matched and assigned to a client deployment track:</p>
+    <table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:14px;">
+      <tr><td style="padding:8px; border-bottom:1px solid #E2E8F0; color:#64748B;">Assigned Client</td><td style="padding:8px; border-bottom:1px solid #E2E8F0;"><strong>{{ client_name }}</strong> ({{ client_domain }})</td></tr>
+      <tr><td style="padding:8px; border-bottom:1px solid #E2E8F0; color:#64748B;">Target Role</td><td style="padding:8px; border-bottom:1px solid #E2E8F0;">{{ target_role }}</td></tr>
+      <tr><td style="padding:8px; border-bottom:1px solid #E2E8F0; color:#64748B;">Assigned Trainer</td><td style="padding:8px; border-bottom:1px solid #E2E8F0;"><strong>{{ trainer_name }}</strong></td></tr>
+      <tr><td style="padding:8px; border-bottom:1px solid #E2E8F0; color:#64748B;">Client Requirements</td><td style="padding:8px; border-bottom:1px solid #E2E8F0;">{{ required_skills|join(", ") }}</td></tr>
+      <tr><td style="padding:8px; border-bottom:1px solid #E2E8F0; color:#64748B;">Client Compatibility Score</td><td style="padding:8px; border-bottom:1px solid #E2E8F0;"><strong>{{ compatibility_score ~ '%' if compatibility_score is not none else 'Admin Assigned' }}</strong></td></tr>
+      <tr><td style="padding:8px; border-bottom:1px solid #E2E8F0; color:#64748B;">Deployment Readiness Score</td><td style="padding:8px; border-bottom:1px solid #E2E8F0;">{{ readiness_score ~ '%' if readiness_score is not none else 'Pending Evidence' }}</td></tr>
+      <tr><td style="padding:8px; border-bottom:1px solid #E2E8F0; color:#64748B;">Assignment Date</td><td style="padding:8px; border-bottom:1px solid #E2E8F0;">{{ assigned_date }}</td></tr>
+    </table>
+    <p style="font-size:14px;"><strong>Training Recommendations:</strong> {{ training_recommendations }}</p>
+    <p style="font-size:13px; color:#64748B;"><strong>Matching Details:</strong> {{ assignment_reason }}</p>
+    <p style="margin-top:20px;">
+      <a href="{{ dashboard_url }}" style="background:#2563EB; color:#FFFFFF; padding:10px 18px; border-radius:8px; text-decoration:none; font-weight:600;">Portal Login</a>
+      <a href="{{ digital_twin_url }}" style="background:#7C3AED; color:#FFFFFF; padding:10px 18px; border-radius:8px; text-decoration:none; font-weight:600; margin-left:8px;">Open Digital Twin</a>
+    </p>
+  </div>
+</body>
+</html>

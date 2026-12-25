@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — PrepDeployPortal{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Admin Overview &amp; Client Configuration</h1>
+    <p class="muted">Real-time readiness metrics, client capacity, and recent automation activity.</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a class="btn" href="{{ url_for('admin.assignment_intelligence') }}">Assignment Intelligence</a>
+    <a class="btn btn-secondary" href="{{ url_for('admin.automation_center') }}">Automation Center</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="label">Total Associates</div><div class="value">{{ total_associates }}</div></div>
+  <div class="stat-card"><div class="label">Active Clients</div><div class="value">{{ active_clients }}</div></div>
+  <div class="stat-card"><div class="label">Assigned / Pending</div><div class="value">{{ assigned_count }} / {{ pending_assignments }}</div></div>
+  <div class="stat-card"><div class="label">Avg Readiness DNA</div><div class="value" style="color:var(--accent-primary);">{{ avg_readiness }}%</div></div>
+  <div class="stat-card"><div class="label">Deployment Ready</div><div class="value" style="color:var(--success);">{{ ready_count }}</div></div>
+  <div class="stat-card"><div class="label">Needs Intervention</div><div class="value" style="color:var(--warning);">{{ intervention_count }}</div></div>
+  <div class="stat-card"><div class="label">Assessment Completion</div><div class="value">{{ assessment_completion_rate }}%</div></div>
+  <div class="stat-card"><div class="label">Failed Notifications</div><div class="value" style="color:{{ 'var(--error)' if failed_notifications else 'var(--text-primary)' }};">{{ failed_notifications }}</div></div>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+    <h2 style="margin:0;">Associate Client Assignment &amp; Readiness DNA</h2>
+    <div style="display:flex; gap:8px;">
+      <a class="btn {{ '' if status_filter == 'all' else 'btn-secondary' }}" href="{{ url_for('admin.dashboard', status='all') }}">All</a>
+      <a class="btn {{ '' if status_filter == 'assigned' else 'btn-secondary' }}" href="{{ url_for('admin.dashboard', status='assigned') }}">Assigned</a>
+      <a class="btn {{ '' if status_filter == 'unassigned' else 'btn-secondary' }}" href="{{ url_for('admin.dashboard', status='unassigned') }}">Unassigned</a>
+    </div>
+  </div>
+
+  <div class="grid">
+    <form method="POST" action="{{ url_for('admin.assign_client') }}" class="list-item">
+      <h3>Assign / Reassign Target Client</h3>
+      <div class="form-group">
+        <label>Associate</label>
+        <select name="associate_id" required>
+          {% for a in all_associates %}
+            <option value="{{ a.id }}">{{ a.user.name }} ({{ a.get_skills()|join(', ') or 'No skills' }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Target Client Account</label>
+        <select name="client_account_id" required>
+          {% for acc in accounts %}
+            <option value="{{ acc.id }}">{{ acc.name }} (Pass: {{ acc.pass_mark }}%)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn">Assign Client</button>
+    </form>
+
+    <form method="POST" action="{{ url_for('admin.assign_trainer') }}" class="list-item">
+      <h3>Assign / Reassign Trainer</h3>
+      <div class="form-group">
+        <label>Associate</label>
+        <select name="associate_id" required>
+          {% for a in all_associates %}
+            <option value="{{ a.id }}">{{ a.user.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Trainer</label>
+        <select name="trainer_id" required>
+          {% for t in trainers %}
+            <option value="{{ t.id }}">{{ t.name }} ({{ t.email }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-purple">Assign Trainer</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Associate</th>
+          <th>Target Client</th>
+          <th>Trainer</th>
+          <th>Readiness DNA</th>
+          <th>Confidence</th>
+          <th>Critical Risks</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in associate_rows %}
+          <tr>
+            <td><strong>{{ row.profile.user.name }}</strong><br><span class="muted">{{ row.profile.user.email }}</span></td>
+            <td>{{ row.client.name if row.client else "Unassigned" }}</td>
+            <td>{{ row.trainer.name if row.trainer else "Unassigned" }}</td>
+            <td>
+              <strong>{{ row.dna.overall_score }}%</strong>
+              <span class="badge {{ 'badge-success' if row.dna.status == 'DEPLOYMENT_READY' else ('badge-info' if row.dna.status == 'NEARLY_READY' else 'badge-warning') }}">{{ row.dna.status_label }}</span>
+            </td>
+            <td><span class="badge badge-purple">{{ row.dna.confidence_level }}</span></td>
+            <td>
+              {% if row.dna.critical_risks %}
+                <span class="badge badge-danger">{{ row.dna.critical_risks|length }} risk(s)</span>
+              {% else %}
+                <span class="badge badge-success">Clear</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Configure Client Account</h2>
+    <form method="POST" action="{{ url_for('admin.create_account') }}">
+      <div class="form-group"><label>Account Name</label><input name="name" placeholder="e.g. Global FinTech" required /></div>
+      <div class="form-group"><label>Industry Domain</label><input name="industry_domain" value="FinTech" /></div>
+      <div class="form-group"><label>Target Role</label><input name="target_role" value="Backend Developer" /></div>
+      <div class="form-group"><label>Required Technologies (comma-separated)</label><input name="required_technologies" value="Java, Spring Boot, REST API, SQL, Docker" required /></div>
+      <div class="form-group"><label>Critical Skills (comma-separated)</label><input name="critical_skills" value="Java, SQL" /></div>
+      <div class="form-row-3">
+        <div class="form-group"><label>Pass Mark (%)</label><input type="number" name="pass_mark" value="70" min="0" max="100" /></div>
+        <div class="form-group"><label>Capacity</label><input type="number" name="capacity" value="10" min="1" /></div>
+        <div class="form-group"><label>Priority</label><input type="number" name="priority" value="1" min="1" /></div>
+      </div>
+      <div class="form-group"><label>Competencies</label><textarea name="competencies" rows="2"></textarea></div>
+      <div class="form-group"><label>Interview Standards</label><textarea name="interview_standards" rows="2"></textarea></div>
+      <button type="submit" class="btn">Save Client Account</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Client Capacity Utilization</h2>
+    {% for item in client_utilization %}
+      <div class="list-item">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong>{{ item.account.name }}</strong>
+            <span class="muted">({{ item.account.industry_domain }} · {{ item.account.target_role }})</span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span class="badge {{ 'badge-success' if item.account.is_active else 'badge-danger' }}">{{ "Active" if item.account.is_active else "Inactive" }}</span>
+            <form method="POST" action="{{ url_for('admin.toggle_account', account_id=item.account.id) }}" data-confirm="Toggle active status for {{ item.account.name }}?" onsubmit="return handleSubmitWithLoading(this, 'Updating...')">
+              <button type="submit" class="btn btn-secondary" style="padding:4px 10px; font-size:0.78rem;">Toggle</button>
+            </form>
+          </div>
+        </div>
+        <div class="muted" style="margin-top:6px;">Capacity: {{ item.used }} / {{ item.account.capacity }} ({{ item.pct }}%)</div>
+        <div class="progress-track"><div class="progress-fill" style="width:{{ item.pct }}%;"></div></div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Recent Assessment Reports</h2>
+    {% for rpt in recent_reports %}
+      <div class="list-item" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong>{{ rpt.report_ref }}</strong> — {{ rpt.associate.user.name }} ({{ rpt.attempt.score }}%)
+          <div class="muted">Readiness: {{ rpt.readiness_before }}% → {{ rpt.readiness_after }}%</div>
+        </div>
+        <a class="btn btn-secondary" href="{{ url_for('admin.view_assessment_report', report_id=rpt.id) }}">View Report</a>
+      </div>
+    {% else %}
+      <p class="muted">No assessment reports generated yet.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <h2>Recent Automation Events</h2>
+    {% for ev in recent_events %}
+      <div class="list-item">
+        <div style="display:flex; justify-content:space-between;">
+          <strong>{{ ev.event_type }}</strong>
+          <span class="badge {{ 'badge-success' if ev.status == 'SUCCESS' else ('badge-danger' if ev.status == 'FAILED' else 'badge-warning') }}">{{ ev.status }}</span>
+        </div>
+        <div class="muted">{{ ev.trigger_reason }}</div>
+      </div>
+    {% else %}
+      <p class="muted">No automation events logged yet.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

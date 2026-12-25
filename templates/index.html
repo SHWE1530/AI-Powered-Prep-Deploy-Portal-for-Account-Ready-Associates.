@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrepDeployPortal — Account-Ready Associates</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273449;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 1160px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 1.6rem; font-weight: 700; }
+    header p { color: var(--muted); font-size: 0.92rem; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge-success { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+    .badge-warning { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+    .badge-danger { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+    .badge-info { background: rgba(59,130,246,0.18); color: #60a5fa; border: 1px solid rgba(59,130,246,0.4); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      padding: 14px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .toolbar label { font-weight: 600; font-size: 0.9rem; }
+    select, input, textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: var(--surface-2); border: 1px solid var(--border); }
+    button.secondary:hover { background: var(--border); }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 8px;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 12px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; }
+
+    .list-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .question-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .option-label {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat .val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+    .stat .lbl { font-size: 0.8rem; color: var(--muted); }
+    .hidden { display: none; }
+    .msg { margin-top: 10px; font-size: 0.88rem; }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>PrepDeployPortal</h1>
+        <p>AI-Powered Prep &amp; Deploy Portal for Account-Ready Associates</p>
+      </div>
+      <div id="health-badge" class="badge badge-info">Checking health...</div>
+    </header>
+
+    <div class="toolbar">
+      <label for="active-associate">Active Associate:</label>
+      <select id="active-associate"></select>
+      <button class="secondary" onclick="refreshAll()">Refresh Data</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('overview', this)">1. Accounts &amp; Associates</button>
+      <button class="tab-btn" onclick="showTab('gap-learning', this)">2. Skill Gap &amp; Learning</button>
+      <button class="tab-btn" onclick="showTab('assessment', this)">3. Assessment</button>
+      <button class="tab-btn" onclick="showTab('interview', this)">4. Mock Interview</button>
+      <button class="tab-btn" onclick="showTab('readiness', this)">5. Readiness Report</button>
+    </div>
+
+    <!-- TAB 1: ACCOUNTS & ASSOCIATES -->
+    <section id="tab-overview" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <h2>Configure Client Account</h2>
+          <div class="form-group">
+            <label>Account Name</label>
+            <input id="acc-name" placeholder="e.g. Global Payments" />
+          </div>
+          <div class="form-group">
+            <label>Required Technologies (comma-separated)</label>
+            <input id="acc-techs" value="Java, Spring Boot, REST API, SQL, Microservices" />
+          </div>
+          <div class="form-group">
+            <label>Pass Mark (%)</label>
+            <input id="acc-pass" type="number" value="70" min="0" max="100" />
+          </div>
+          <button onclick="createAccount()">Create Account</button>
+          <div id="acc-msg" class="msg"></div>
+          <hr style="border-color: var(--border); margin: 16px 0;" />
+          <h2>Configured Accounts</h2>
+          <div id="accounts-list"></div>
+        </div>
+
+        <div class="card">
+          <h2>Register Associate</h2>
+          <div class="form-group">
+            <label>Associate Name</label>
+            <input id="assoc-name" placeholder="e.g. Priya Nair" />
+          </div>
+          <div class="form-group">
+            <label>Current Skills (comma-separated)</label>
+            <input id="assoc-skills" value="Java, SQL" />
+          </div>
+          <div class="form-group">
+            <label>Target Account</label>
+            <select id="assoc-account"></select>
+          </div>
+          <button onclick="registerAssociate()">Register Associate</button>
+          <div id="assoc-msg" class="msg"></div>
+          <hr style="border-color: var(--border); margin: 16px 0;" />
+          <h2>Registered Associates</h2>
+          <div id="associates-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SKILL GAP & LEARNING -->
+    <section id="tab-gap-learning" class="tab-panel hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Skill Gap Analysis</h2>
+          <button onclick="loadSkillGap()">Analyze Skill Gap</button>
+          <div id="skill-gap-result" style="margin-top: 14px;"></div>
+        </div>
+        <div class="card">
+          <h2>Quick Learning Recommendations</h2>
+          <button onclick="loadLearning()">Get Recommendations</button>
+          <div id="learning-result" style="margin-top: 14px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ASSESSMENT -->
+    <section id="tab-assessment" class="tab-panel hidden">
+      <div class="card">
+        <h2>Technical MCQ Assessment</h2>
+        <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 12px;">
+          Answer all questions below and submit for the selected associate.
+        </p>
+        <div id="assessment-questions"></div>
+        <button onclick="submitAssessment()">Submit Assessment</button>
+        <div id="assessment-result" style="margin-top: 14px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MOCK INTERVIEW -->
+    <section id="tab-interview" class="tab-panel hidden">
+      <div class="card">
+        <h2>Mock Interview &amp; Trainer Scoring</h2>
+        <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 12px;">
+          Record associate answers and trainer scores (0–100) for each question.
+        </p>
+        <div id="interview-questions"></div>
+        <button onclick="submitInterview()">Submit Mock Interview</button>
+        <div id="interview-result" style="margin-top: 14px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: READINESS REPORT -->
+    <section id="tab-readiness" class="tab-panel hidden">
+      <div class="card">
+        <h2>Deployment Readiness Report</h2>
+        <button onclick="loadReadiness()">Generate Readiness Report</button>
+        <div id="readiness-result" style="margin-top: 14px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let assessmentQuestions = [];
+    let interviewQuestions = [];
+
+    function getSelectedAssociateId() {
+      return document.getElementById("active-associate").value;
+    }
+
+    function showTab(tabId, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + tabId).classList.remove("hidden");
+      btn.classList.add("active");
+
+      if (tabId === "gap-learning") { loadSkillGap(); loadLearning(); }
+      if (tabId === "readiness") { loadReadiness(); }
+    }
+
+    async function checkHealth() {
+      const badge = document.getElementById("health-badge");
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        badge.textContent = `● ${data.status.toUpperCase()} (${data.database})`;
+        badge.className = "badge badge-success";
+      } catch {
+        badge.textContent = "● OFFLINE";
+        badge.className = "badge badge-danger";
+      }
+    }
+
+    async function loadAccounts() {
+      const res = await fetch("/accounts");
+      const data = await res.json();
+      const list = document.getElementById("accounts-list");
+      const select = document.getElementById("assoc-account");
+      list.innerHTML = "";
+      select.innerHTML = "";
+
+      data.accounts.forEach(acc => {
+        const opt = document.createElement("option");
+        opt.value = acc.id;
+        opt.textContent = `${acc.name} (Pass: ${acc.pass_mark}%)`;
+        select.appendChild(opt);
+
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `
+          <strong>${acc.name}</strong> <span class="badge badge-info">Pass Mark: ${acc.pass_mark}%</span>
+          <div class="pill-row">${acc.required_technologies.map(t => `<span class="badge badge-info">${t}</span>`).join("")}</div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    async function loadAssociates() {
+      const res = await fetch("/associates");
+      const data = await res.json();
+      const list = document.getElementById("associates-list");
+      const activeSelect = document.getElementById("active-associate");
+      const prevSelected = activeSelect.value;
+      list.innerHTML = "";
+      activeSelect.innerHTML = "";
+
+      data.associates.forEach(a => {
+        const opt = document.createElement("option");
+        opt.value = a.id;
+        opt.textContent = `#${a.id} ${a.name} — ${a.account_name}`;
+        activeSelect.appendChild(opt);
+
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `
+          <strong>#${a.id} ${a.name}</strong> <span style="color:var(--muted)">→ ${a.account_name}</span>
+          <div class="pill-row">${a.skills.map(s => `<span class="badge badge-success">${s}</span>`).join("")}</div>
+        `;
+        list.appendChild(div);
+      });
+
+      if (prevSelected && [...activeSelect.options].some(o => o.value === prevSelected)) {
+        activeSelect.value = prevSelected;
+      }
+    }
+
+    async function createAccount() {
+      const name = document.getElementById("acc-name").value.trim();
+      const techs = document.getElementById("acc-techs").value.split(",").map(s => s.trim()).filter(Boolean);
+      const pass_mark = Number(document.getElementById("acc-pass").value);
+      const msg = document.getElementById("acc-msg");
+
+      const res = await fetch("/accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, required_technologies: techs, pass_mark })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        msg.innerHTML = `<span class="badge badge-success">Created account: ${data.name}</span>`;
+        document.getElementById("acc-name").value = "";
+        await loadAccounts();
+      } else {
+        msg.innerHTML = `<span class="badge badge-danger">${data.error}</span>`;
+      }
+    }
+
+    async function registerAssociate() {
+      const name = document.getElementById("assoc-name").value.trim();
+      const skills = document.getElementById("assoc-skills").value.split(",").map(s => s.trim()).filter(Boolean);
+      const account_id = Number(document.getElementById("assoc-account").value);
+      const msg = document.getElementById("assoc-msg");
+
+      const res = await fetch("/associates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, skills, account_id })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        msg.innerHTML = `<span class="badge badge-success">Registered: ${data.name}</span>`;
+        document.getElementById("assoc-name").value = "";
+        await loadAssociates();
+      } else {
+        msg.innerHTML = `<span class="badge badge-danger">${data.error}</span>`;
+      }
+    }
+
+    async function loadSkillGap() {
+      const id = getSelectedAssociateId();
+      if (!id) return;
+      const res = await fetch(`/skill-gap/${id}`);
+      const data = await res.json();
+      document.getElementById("skill-gap-result").innerHTML = `
+        <p><strong>${data.associate_name}</strong> (${data.account_name}) — Match: <strong>${data.match_percentage}%</strong></p>
+        <p style="margin-top:10px; font-size:0.85rem; color:var(--muted);">Matched Skills</p>
+        <div class="pill-row">${data.matched_skills.length ? data.matched_skills.map(s => `<span class="badge badge-success">${s}</span>`).join("") : "<span style='color:var(--muted)'>None</span>"}</div>
+        <p style="margin-top:10px; font-size:0.85rem; color:var(--muted);">Missing Skills</p>
+        <div class="pill-row">${data.missing_skills.length ? data.missing_skills.map(s => `<span class="badge badge-danger">${s}</span>`).join("") : "<span class='badge badge-success'>No gaps!</span>"}</div>
+      `;
+    }
+
+    async function loadLearning() {
+      const id = getSelectedAssociateId();
+      if (!id) return;
+      const res = await fetch(`/learning/${id}`);
+      const data = await res.json();
+      const container = document.getElementById("learning-result");
+      if (!data.recommendations.length) {
+        container.innerHTML = `<span class="badge badge-success">All required skills covered!</span>`;
+        return;
+      }
+      container.innerHTML = data.recommendations.map(rec => `
+        <div class="list-item">
+          <strong>${rec.skill}</strong> <span class="badge badge-warning">${rec.priority} Priority</span>
+          <ul style="margin: 8px 0 0 18px; font-size:0.88rem;">
+            ${rec.resources.map(r => `<li><a href="${r.url}" target="_blank" rel="noopener">${r.title}</a> (${r.provider} · ${r.estimated_hours}h)</li>`).join("")}
+          </ul>
+        </div>
+      `).join("");
+    }
+
+    async function loadAssessmentQuestions() {
+      const res = await fetch("/assessment/questions");
+      const data = await res.json();
+      assessmentQuestions = data.questions;
+      document.getElementById("assessment-questions").innerHTML = assessmentQuestions.map(q => `
+        <div class="question-box">
+          <strong>Q${q.id} [${q.topic}]:</strong> ${q.question}
+          ${Object.entries(q.options).map(([key, val]) => `
+            <label class="option-label">
+              <input type="radio" name="q_${q.id}" value="${key}" /> <strong>${key}.</strong> ${val}
+            </label>
+          `).join("")}
+        </div>
+      `).join("");
+    }
+
+    async function submitAssessment() {
+      const id = Number(getSelectedAssociateId());
+      const answers = {};
+      assessmentQuestions.forEach(q => {
+        const checked = document.querySelector(`input[name="q_${q.id}"]:checked`);
+        if (checked) answers[q.id] = checked.value;
+      });
+      const res = await fetch("/assessment/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ associate_id: id, answers })
+      });
+      const data = await res.json();
+      document.getElementById("assessment-result").innerHTML = `
+        <div class="list-item">
+          <strong>Score: ${data.score}%</strong> (${data.correct_answers}/${data.total_questions} correct)
+        </div>
+      `;
+    }
+
+    async function loadInterviewQuestions() {
+      const res = await fetch("/interview/questions");
+      const data = await res.json();
+      interviewQuestions = data.questions;
+      document.getElementById("interview-questions").innerHTML = interviewQuestions.map(q => `
+        <div class="question-box">
+          <strong>Q${q.id} [${q.topic}]:</strong> ${q.question}
+          <div style="font-size:0.82rem; color:var(--muted); margin:6px 0;">
+            Key points: ${q.expected_key_points.join(" · ")}
+          </div>
+          <div class="form-group">
+            <label>Associate Answer</label>
+            <textarea id="iq_ans_${q.id}" rows="2" placeholder="Enter associate's response..."></textarea>
+          </div>
+          <div class="form-group" style="max-width:180px;">
+            <label>Trainer Score (0–100)</label>
+            <input id="iq_score_${q.id}" type="number" min="0" max="100" value="80" />
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function submitInterview() {
+      const id = Number(getSelectedAssociateId());
+      const responses = interviewQuestions.map(q => ({
+        question_id: q.id,
+        answer: document.getElementById(`iq_ans_${q.id}`).value || "Answered verbally",
+        trainer_score: Number(document.getElementById(`iq_score_${q.id}`).value || 0)
+      }));
+      const res = await fetch("/interview/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ associate_id: id, responses })
+      });
+      const data = await res.json();
+      document.getElementById("interview-result").innerHTML = `
+        <div class="list-item">
+          <strong>Mock Interview Score: ${data.score}%</strong> (saved!)
+        </div>
+      `;
+    }
+
+    async function loadReadiness() {
+      const id = getSelectedAssociateId();
+      if (!id) return;
+      const res = await fetch(`/readiness/${id}`);
+      const data = await res.json();
+      const statusClass = data.status === "Ready" ? "badge-success" : "badge-warning";
+      document.getElementById("readiness-result").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <strong>${data.associate_name}</strong> — ${data.account_name} (Pass Mark: ${data.pass_mark}%)
+          </div>
+          <span class="badge ${statusClass}" style="font-size:0.95rem; padding:6px 14px;">${data.status}</span>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><div class="lbl">Assessment Score</div><div class="val">${data.assessment_score ?? "—"}%</div></div>
+          <div class="stat"><div class="lbl">Mock Interview</div><div class="val">${data.mock_interview_score ?? "—"}%</div></div>
+          <div class="stat"><div class="lbl">Average Score</div><div class="val">${data.average_score}%</div></div>
+        </div>
+        <p style="font-size:0.85rem; color:var(--muted);">Missing Skills:</p>
+        <div class="pill-row">
+          ${data.missing_skills.length ? data.missing_skills.map(s => `<span class="badge badge-danger">${s}</span>`).join("") : `<span class="badge badge-success">None</span>`}
+        </div>
+      `;
+    }
+
+    async function refreshAll() {
+      await checkHealth();
+      await loadAccounts();
+      await loadAssociates();
+      await loadAssessmentQuestions();
+      await loadInterviewQuestions();
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>

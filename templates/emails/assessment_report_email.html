@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<body style="font-family: Inter, Arial, sans-serif; background:#F8FAFC; color:#0F172A; padding:24px;">
+  <div style="max-width:620px; margin:0 auto; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:28px;">
+    <h2 style="color:#2563EB; margin-top:0;">Assessment Report — {{ report.report_ref }}</h2>
+    <p><strong>Associate:</strong> {{ associate_name }} ({{ associate_email }})</p>
+    <p><strong>Client Account:</strong> {{ client_name }}</p>
+    <table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:14px;">
+      <tr><td style="padding:8px; border-bottom:1px solid #E2E8F0; color:#64748B;">Assessment Score</td><td style="padding:8px; border-bottom:1px solid #E2E8F0;"><strong>{{ attempt.score }}%</strong> ({{ "PASS" if passed else "FAIL" }} · Pass Mark: {{ pass_mark }}%)</td></tr>
+      <tr><td style="padding:8px; border-bottom:1px solid #E2E8F0; color:#64748B;">Readiness Before</td><td style="padding:8px; border-bottom:1px solid #E2E8F0;">{{ report.readiness_before }}%</td></tr>
+      <tr><td style="padding:8px; border-bottom:1px solid #E2E8F0; color:#64748B;">Readiness After</td><td style="padding:8px; border-bottom:1px solid #E2E8F0;"><strong>{{ report.readiness_after }}%</strong> (Δ {{ "%+.1f"|format(report.readiness_delta) }}%)</td></tr>
+    </table>
+    <p style="font-size:14px;"><strong>Recommended Action:</strong> {{ report.recommended_action }}</p>
+    <p style="margin-top:20px;">
+      <a href="{{ report_url }}" style="background:#2563EB; color:#FFFFFF; padding:10px 18px; border-radius:8px; text-decoration:none; font-weight:600;">View Full Report</a>
+    </p>
+  </div>
+</body>
+</html>

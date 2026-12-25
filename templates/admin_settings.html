@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Automation Settings — PrepDeployPortal{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('admin.dashboard') }}">Admin Overview</a> <span>/</span> <span>Automation Settings</span>
+</nav>
+<div class="page-header">
+  <div>
+    <h1>Automation &amp; Readiness DNA Settings</h1>
+    <p class="muted">Configure automation toggles, SMTP/AI status, trainer capacity, and Readiness DNA weights.</p>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Global Automation Controls</h2>
+    <p class="muted" style="margin-bottom:12px;">
+      AI Provider: <span class="badge {{ 'badge-success' if ai_configured else 'badge-warning' }}">{{ "Configured" if ai_configured else "Demo Fallback (No API Key)" }}</span>
+      · SMTP Email: <span class="badge {{ 'badge-success' if smtp_configured else 'badge-warning' }}">{{ "Configured" if smtp_configured else "Not Configured" }}</span>
+    </p>
+    <form method="POST">
+      <input type="hidden" name="form_type" value="automation" />
+      <label style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
+        <input type="checkbox" name="auto_assignment_enabled" style="width:auto;" {% if auto_settings.auto_assignment_enabled %}checked{% endif %} />
+        <span>Enable AI Automatic Client &amp; Trainer Assignment</span>
+      </label>
+      <label style="display:flex; gap:8px; align-items:center; margin-bottom:14px;">
+        <input type="checkbox" name="email_notifications_enabled" style="width:auto;" {% if auto_settings.email_notifications_enabled %}checked{% endif %} />
+        <span>Enable Automatic Email Notifications</span>
+      </label>
+      <div class="form-group">
+        <label>Admin Assessment Report Recipients (comma-separated)</label>
+        <input name="admin_report_recipients" value="{{ auto_settings.admin_report_recipients }}" />
+      </div>
+      <button type="submit" class="btn">Save Automation Settings</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Readiness DNA Weights (v{{ readiness_cfg.version }} — Must Sum to 100%)</h2>
+    <form method="POST">
+      <input type="hidden" name="form_type" value="readiness" />
+      <div class="form-row-2">
+        <div class="form-group"><label>Client Skill Match (%)</label><input type="number" step="0.5" name="weight_skill_match" value="{{ readiness_cfg.weight_skill_match }}" /></div>
+        <div class="form-group"><label>Assessment Performance (%)</label><input type="number" step="0.5" name="weight_assessment" value="{{ readiness_cfg.weight_assessment }}" /></div>
+        <div class="form-group"><label>Mock Interview (%)</label><input type="number" step="0.5" name="weight_interview" value="{{ readiness_cfg.weight_interview }}" /></div>
+        <div class="form-group"><label>Coding &amp; Missions (%)</label><input type="number" step="0.5" name="weight_coding" value="{{ readiness_cfg.weight_coding }}" /></div>
+        <div class="form-group"><label>Learning Completion (%)</label><input type="number" step="0.5" name="weight_learning" value="{{ readiness_cfg.weight_learning }}" /></div>
+        <div class="form-group"><label>Improvement Trend (%)</label><input type="number" step="0.5" name="weight_trend" value="{{ readiness_cfg.weight_trend }}" /></div>
+      </div>
+      <button type="submit" class="btn btn-purple">Update Readiness Weights</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Trainer Workload &amp; Specialization</h2>
+  {% for item in trainer_profiles %}
+    <form method="POST" action="{{ url_for('admin.update_trainer_config', trainer_id=item.user.id) }}" class="list-item">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <strong>{{ item.user.name }}</strong>
+        <span class="badge badge-info">Current Load: {{ item.load }} / {{ item.profile.max_workload }}</span>
+      </div>
+      <div class="form-row-3" style="margin-bottom:10px;">
+        <div class="form-group"><label>Specialization</label><input name="specialization" value="{{ item.profile.specialization }}" /></div>
+        <div class="form-group"><label>Supported Skills</label><input name="supported_skills" value="{{ item.profile.get_supported_skills()|join(', ') }}" /></div>
+        <div class="form-group"><label>Max Workload</label><input type="number" name="max_workload" min="1" value="{{ item.profile.max_workload }}" /></div>
+      </div>
+      <div style="display:flex; gap:16px; align-items:center;">
+        <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" name="is_available" style="width:auto;" {% if item.profile.is_available %}checked{% endif %} /> Available</label>
+        <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" name="is_active" style="width:auto;" {% if item.profile.is_active %}checked{% endif %} /> Active</label>
+        <button type="submit" class="btn btn-secondary">Save Trainer</button>
+      </div>
+    </form>
+  {% endfor %}
+</div>
+{% endblock %}

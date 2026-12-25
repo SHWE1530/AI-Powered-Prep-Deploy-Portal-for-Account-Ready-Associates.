@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Mock Interview #{{ interview.id }} — PrepDeployPortal{% endblock %}
+{% block content %}
+<div style="margin-bottom:14px;">
+  <a href="{{ url_for('associate.dashboard') }}">← Back to Associate Dashboard</a>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <div>
+      <h1>{{ interview.client_account.name if interview.client_account else "Client" }} — Mock Interview #{{ interview.id }}</h1>
+      <p class="muted">Assigned Trainer: <strong>{{ interview.trainer.name }}</strong></p>
+    </div>
+    <span class="badge badge-info">{{ interview.status }}</span>
+  </div>
+
+  <hr style="border-color: var(--border); margin: 16px 0;" />
+
+  {% if eval_published %}
+    <div class="list-item" style="border-color: var(--success);">
+      <h3>Published Trainer Evaluation</h3>
+      <p><strong>Trainer Score:</strong> {{ interview.score }}%</p>
+      <p style="margin-top:6px;"><strong>Trainer Feedback:</strong> {{ interview.trainer_feedback }}</p>
+      {% if interview.ai_feedback %}
+        <p class="muted" style="margin-top:6px;"><strong>AI Feedback ({{ interview.ai_provider }}):</strong> {{ interview.ai_feedback }}</p>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="flash flash-info">Interview evaluation is pending trainer review and publication.</div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('associate.submit_interview_answers', interview_id=interview.id) }}">
+    {% for q in questions %}
+      <div class="list-item">
+        <strong>Q{{ q.id }} [{{ q.topic }}]:</strong> {{ q.question }}
+        <div class="form-group" style="margin-top:10px;">
+          <label>Your Answer</label>
+          <textarea name="answer_{{ q.id }}" rows="3" {% if eval_published %}readonly{% endif %}>{{ response_map.get(q.id|string, "") }}</textarea>
+        </div>
+      </div>
+    {% endfor %}
+
+    {% if not eval_published %}
+      <button type="submit" class="btn btn-success">Submit Answers to Trainer</button>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

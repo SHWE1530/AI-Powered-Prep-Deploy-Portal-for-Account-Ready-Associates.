@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Digital Twin Missions — Admin{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Client Digital Twin &amp; Virtual Missions</h1>
+    <p class="muted">Create or AI-draft client-specific virtual missions and publish them to associates.</p>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Create Virtual Mission</h2>
+    <form method="POST" action="{{ url_for('admin.admin_create_mission') }}">
+      <div class="form-group">
+        <label>Client Account</label>
+        <select name="client_account_id" required>
+          {% for acc in accounts %}<option value="{{ acc.id }}">{{ acc.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label>Mission Title</label><input name="title" placeholder="e.g. Idempotent Payment Recovery" required /></div>
+      <div class="grid" style="grid-template-columns:1fr 1fr; gap:10px; margin-bottom:0;">
+        <div class="form-group"><label>Mission Type</label><input name="mission_type" value="Incident Response" /></div>
+        <div class="form-group"><label>Difficulty</label><select name="difficulty"><option>Medium</option><option>Hard</option></select></div>
+      </div>
+      <div class="form-group"><label>Scenario Description</label><textarea name="scenario_description" rows="3" required></textarea></div>
+      <div class="form-group"><label>Evaluation Criteria (comma-separated)</label><input name="criteria" value="Technical Accuracy, Root-Cause Analysis, Error Handling, Clarity" /></div>
+      <label style="display:flex; gap:8px; align-items:center; margin-bottom:12px;">
+        <input type="checkbox" name="publish_now" style="width:auto;" checked /> Publish immediately
+      </label>
+      <button type="submit" class="btn">Create Mission</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>AI Draft Mission Generator</h2>
+    <p class="muted" style="margin-bottom:14px;">Generate a draft virtual mission grounded in the selected client's domain, role, and critical skills.</p>
+    <form method="POST" action="{{ url_for('admin.admin_generate_mission_ai') }}">
+      <div class="form-group">
+        <label>Target Client</label>
+        <select name="client_account_id" required>
+          {% for acc in accounts %}<option value="{{ acc.id }}">{{ acc.name }} ({{ acc.industry_domain }})</option>{% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-purple">Generate AI Draft Mission</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h2>All Virtual Missions</h2>
+  {% for m in missions %}
+    <div class="list-item">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <strong>{{ m.title }}</strong> <span class="badge badge-info">{{ m.client_account.name }}</span>
+          <span class="badge badge-purple">{{ m.mission_type }} · {{ m.difficulty }}</span>
+          {% if m.is_ai_generated %}<span class="badge badge-purple">AI Drafted</span>{% endif %}
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="badge {{ 'badge-success' if m.status == 'PUBLISHED' else 'badge-warning' }}">{{ m.status }}</span>
+          {% if m.status != 'PUBLISHED' %}
+            <form method="POST" action="{{ url_for('admin.admin_publish_mission', mission_id=m.id) }}">
+              <button type="submit" class="btn btn-success">Publish</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+      <p class="muted" style="margin-top:8px;">{{ m.scenario_description }}</p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

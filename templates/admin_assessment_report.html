@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Assessment Report {{ report.report_ref }} — PrepDeployPortal{% endblock %}
+{% block content %}
+<div style="margin-bottom:14px;"><a href="{{ url_for('admin.dashboard') }}">← Back to Admin Overview</a></div>
+
+<div class="card">
+  <div class="page-header" style="margin-bottom:12px;">
+    <div>
+      <h1>Assessment Report — {{ report.report_ref }}</h1>
+      <p class="muted">Associate: <strong>{{ report.associate.user.name }}</strong> · Client: <strong>{{ report.client_account.name if report.client_account else "N/A" }}</strong></p>
+    </div>
+    <span class="badge badge-info">{{ report.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card"><div class="label">Assessment Score</div><div class="value">{{ report.attempt.score }}%</div></div>
+    <div class="stat-card"><div class="label">Readiness Before</div><div class="value">{{ report.readiness_before }}%</div></div>
+    <div class="stat-card"><div class="label">Readiness After</div><div class="value">{{ report.readiness_after }}%</div></div>
+    <div class="stat-card"><div class="label">Readiness Change</div><div class="value">{{ "%+.1f"|format(report.readiness_delta) }}%</div></div>
+  </div>
+
+  <p><strong>Recommended Admin Action:</strong> {{ report.recommended_action }}</p>
+  <p class="muted" style="margin-top:8px;"><strong>AI Feedback:</strong> {{ report.attempt.ai_feedback }}</p>
+  <p style="margin-top:10px;"><strong>Strong Topics:</strong> {{ (topic_perf.strong_topics or [])|join(", ") or "None" }}</p>
+  <p><strong>Weak Topics:</strong> {{ (topic_perf.weak_topics or [])|join(", ") or "None" }}</p>
+</div>
+{% endblock %}

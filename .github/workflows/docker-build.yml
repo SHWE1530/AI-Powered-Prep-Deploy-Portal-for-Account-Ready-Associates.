@@ -1,0 +1,88 @@
+name: Docker Build & CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  ci:
+    name: Test, Validate Compose & Build Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Syntax & bytecode check
+        run: python -m compileall -q app.py auth_utils.py config.py extensions.py migrate_db.py models.py worker_runner.py blueprints services
+
+      - name: Run automated pytest suite (mocked SMTP & AI)
+        env:
+          START_BACKGROUND_WORKER: "false"
+          SECRET_KEY: "ci-test-secret"
+          SMTP_HOST: ""
+        run: pytest -v
+
+      - name: Validate Docker Compose configuration
+        run: docker compose -f compose.yaml config -q
+
+      - name: Build Docker image
+        run: docker build -t prep-deploy-portal:ci .
+
+      - name: Verify container startup & health endpoint
+        run: |
+          docker run -d --name prep-deploy-ci -p 5001:5001 -e SECRET_KEY=ci-test-secret -e START_BACKGROUND_WORKER=false prep-deploy-portal:ci
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:5001/health; then
+              echo "Health check passed!"
+              docker rm -f prep-deploy-ci
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs prep-deploy-ci
+          docker rm -f prep-deploy-ci
+          exit 1
+
+  publish:
+    name: Publish to Docker Hub
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != ''
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push Docker Hub image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/prep-deploy-portal:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/prep-deploy-portal:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Interview #{{ interview.id }} — Trainer Studio{% endblock %}
+{% block content %}
+<div style="margin-bottom:14px;">
+  <a href="{{ url_for('trainer.dashboard') }}">← Back to Trainer Dashboard</a>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <div>
+      <h1>Mock Interview #{{ interview.id }} — {{ profile.user.name }}</h1>
+      <p class="muted">
+        Target Client: <strong>{{ interview.client_account.name if interview.client_account else "N/A" }}</strong>
+        · AI Provider: <span class="badge badge-purple">{{ interview.ai_provider }}</span>
+      </p>
+    </div>
+    <span class="badge badge-info" style="font-size:0.95rem;">Status: {{ interview.status }}</span>
+  </div>
+
+  <div class="grid" style="margin-top:16px;">
+    <div class="list-item">
+      <strong>Client Required Technologies:</strong>
+      <div class="pill-row">
+        {% for t in ctx.required_technologies %}
+          <span class="badge badge-info">{{ t }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="list-item">
+      <strong>Associate Skills vs. Missing Skills:</strong>
+      <p class="muted" style="margin-top:6px;">Owned: {{ ctx.current_skills|join(", ") or "None" }}</p>
+      <p class="muted">Missing: {{ ctx.missing_skills|join(", ") or "None" }}</p>
+    </div>
+  </div>
+
+  <div style="display:flex; gap:10px; flex-wrap:wrap; margin:14px 0;">
+    {% if interview.status == 'DRAFT' %}
+      <div class="flash flash-warning" style="width:100%; margin-bottom:6px;">
+        This interview is currently a <strong>DRAFT</strong> and is <strong>not visible to {{ profile.user.name }}</strong> yet. Click <strong>Publish Questions to Associate</strong> below to make it visible.
+      </div>
+      <form method="POST" action="{{ url_for('trainer.publish_questions', interview_id=interview.id) }}" onsubmit="return handleSubmitWithLoading(this, 'Publishing...')">
+        <button type="submit" class="btn btn-success">Publish Questions to Associate</button>
+      </form>
+      <form method="POST" action="{{ url_for('trainer.regenerate_interview', interview_id=interview.id) }}" data-confirm="Regenerate draft questions? Existing draft questions will be replaced." onsubmit="return handleSubmitWithLoading(this, 'Regenerating...')">
+        <button type="submit" class="btn btn-secondary">Regenerate Draft Questions</button>
+      </form>
+    {% endif %}
+    <form method="POST" action="{{ url_for('trainer.generate_ai_feedback', interview_id=interview.id) }}" onsubmit="return handleSubmitWithLoading(this, 'Generating AI Feedback...')">
+      <button type="submit" class="btn btn-purple">Generate AI Feedback</button>
+    </form>
+  </div>
+
+  <h3>Persisted Interview Questions &amp; Associate Responses</h3>
+  {% for q in questions %}
+    {% set resp = response_map.get(q.id|string) %}
+    <div class="list-item">
+      <strong>Q{{ q.id }} [{{ q.topic }}{% if q.difficulty %} · {{ q.difficulty }}{% endif %}]:</strong> {{ q.question }}
+      <p class="muted" style="margin-top:6px;">Expected Key Points: {{ (q.expected_key_points or [])|join(" · ") }}</p>
+      <div style="margin-top:8px; padding:8px; background:var(--bg); border-radius:6px;">
+        <strong>Associate Response:</strong>
+        <p class="muted">{{ resp.answer if resp and resp.answer else "Pending associate submission." }}</p>
+      </div>
+    </div>
+  {% endfor %}
+
+  {% if interview.ai_feedback %}
+    <div class="list-item" style="border-color: var(--purple);">
+      <strong>AI-Suggested Feedback:</strong>
+      {% if interview.ai_suggested_score is not none %}
+        <span class="badge badge-purple">AI Suggested Score: {{ interview.ai_suggested_score }}%</span>
+      {% endif %}
+      <p class="muted" style="margin-top:6px;">{{ interview.ai_feedback }}</p>
+    </div>
+  {% endif %}
+
+  <h3>Trainer Evaluation</h3>
+  <form method="POST" action="{{ url_for('trainer.evaluate_interview', interview_id=interview.id) }}">
+    <div class="form-group" style="max-width:220px;">
+      <label>Trainer Score (0-100)</label>
+      <input type="number" name="trainer_score" min="0" max="100" step="0.5" value="{{ interview.score if interview.score is not none else 80 }}" required />
+    </div>
+    <div class="form-group">
+      <label>Published Trainer Feedback (Visible to Associate)</label>
+      <textarea name="trainer_feedback" rows="3" required>{{ interview.trainer_feedback }}</textarea>
+    </div>
+    <div class="form-group">
+      <label>Private Trainer Notes (Hidden from Associate)</label>
+      <textarea name="trainer_notes" rows="2">{{ interview.trainer_notes }}</textarea>
+    </div>
+    <label style="display:flex; align-items:center; gap:8px; margin-bottom:14px; cursor:pointer;">
+      <input type="checkbox" name="publish_evaluation" style="width:auto;" checked />
+      <span>Publish evaluation &amp; score to associate profile (marks interview COMPLETED)</span>
+    </label>
+    <button type="submit" class="btn btn-success">Save &amp; Publish Evaluation</button>
+  </form>
+</div>
+{% endblock %}

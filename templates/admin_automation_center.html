@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Automation Control Center — PrepDeployPortal{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('admin.dashboard') }}">Admin Overview</a> <span>/</span> <span>Automation Control Center</span>
+</nav>
+<div class="page-header">
+  <div>
+    <h1>Automation Control Center</h1>
+    <p class="muted">Real-time algorithmic automation metrics, email queue with exponential backoff retries, and audit history.</p>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="label">Total Automations</div><div class="value">{{ total_events }}</div></div>
+  <div class="stat-card"><div class="label">Successful</div><div class="value" style="color:var(--success);">{{ success_events }}</div></div>
+  <div class="stat-card"><div class="label">Pending</div><div class="value" style="color:var(--warning);">{{ pending_events }}</div></div>
+  <div class="stat-card"><div class="label">Failed</div><div class="value" style="color:var(--error);">{{ failed_events }}</div></div>
+  <div class="stat-card"><div class="label">Auto-Assigned</div><div class="value" style="color:var(--accent-primary);">{{ auto_assigned_associates }}</div></div>
+  <div class="stat-card"><div class="label">Pending Client / Trainer</div><div class="value">{{ pending_client_assignments }} / {{ pending_trainer_assignments }}</div></div>
+  <div class="stat-card"><div class="label">Emails Sent</div><div class="value" style="color:var(--success);">{{ emails_sent }}</div></div>
+  <div class="stat-card"><div class="label">Emails Pending / Failed</div><div class="value">{{ emails_pending }} / <span style="color:var(--error);">{{ emails_failed }}</span></div></div>
+</div>
+
+<div class="card">
+  <h2>Automation History</h2>
+  <form method="GET" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+    <input name="q" value="{{ filters.q }}" placeholder="Search reason, associate, or details..." style="max-width:240px;" />
+    <select name="event_type" style="max-width:220px;">
+      <option value="">All Automation Types</option>
+      {% for t in distinct_types %}
+        <option value="{{ t }}" {% if filters.event_type == t %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+    <select name="status" style="max-width:160px;">
+      <option value="">All Statuses</option>
+      {% for s in ['SUCCESS', 'PENDING', 'FAILED', 'SKIPPED'] %}
+        <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn">Filter</button>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Associate</th>
+          <th>Automation Type</th>
+          <th>Assigned Client</th>
+          <th>Assigned Trainer</th>
+          <th>Compatibility</th>
+          <th>Status</th>
+          <th>Retries</th>
+          <th>Failure / Details</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in events %}
+          <tr>
+            <td>{{ ev.associate_name or "—" }}</td>
+            <td><strong>{{ ev.event_type }}</strong></td>
+            <td>{{ ev.client_name or "—" }}</td>
+            <td>{{ ev.trainer_name or "—" }}</td>
+            <td>{{ ev.compatibility_score ~ '%' if ev.compatibility_score is not none else "—" }}</td>
+            <td><span class="badge {{ 'badge-success' if ev.status == 'SUCCESS' else ('badge-danger' if ev.status == 'FAILED' else 'badge-warning') }}">{{ ev.status }}</span></td>
+            <td>{{ ev.attempt_count }}</td>
+            <td class="muted">{{ ev.error_message or ev.trigger_reason or ev.details }}</td>
+            <td class="muted">{{ ev.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="muted">No matching automation events.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.pages > 1 %}
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      {% if pagination.has_prev %}
+        <a class="btn btn-secondary" href="{{ url_for('admin.automation_center', page=pagination.prev_num, q=filters.q, event_type=filters.event_type, status=filters.status) }}">← Previous</a>
+      {% endif %}
+      <span class="muted" style="align-self:center;">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+      {% if pagination.has_next %}
+        <a class="btn btn-secondary" href="{{ url_for('admin.automation_center', page=pagination.next_num, q=filters.q, event_type=filters.event_type, status=filters.status) }}">Next →</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Email Queue &amp; Exponential Backoff Retries</h2>
+    {% for n in notifications %}
+      <div class="list-item">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div>
+            <strong>{{ n.event_type }}</strong> → {{ n.recipient_email }}
+            <div class="muted">{{ n.subject }} (Retries: {{ n.attempts }}/{{ n.max_retries }})</div>
+            {% if n.next_retry_at %}<div class="muted">Next retry: {{ n.next_retry_at.strftime('%Y-%m-%d %H:%M UTC') }}</div>{% endif %}
+            {% if n.error_message %}<div class="muted" style="color:var(--error);">{{ n.error_message }}</div>{% endif %}
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="badge {{ 'badge-success' if n.status == 'SENT' else ('badge-danger' if n.status == 'FAILED' else 'badge-warning') }}">{{ n.status }}</span>
+            <a class="btn btn-secondary" href="{{ url_for('admin.preview_notification', notif_id=n.id) }}" target="_blank">Preview</a>
+            {% if n.status != 'SENT' %}
+              <form method="POST" action="{{ url_for('admin.retry_notification', notif_id=n.id) }}">
+                <button type="submit" class="btn">Retry</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <p class="muted">No email notifications recorded yet.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <h2>Append-Only Audit Trail</h2>
+    {% for a in audits %}
+      <div class="list-item">
+        <strong>{{ a.action }}</strong> <span class="muted">by {{ a.actor_name }} · {{ a.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+        <div class="muted">{{ a.summary }}</div>
+      </div>
+    {% else %}
+      <p class="muted">No audit entries yet.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

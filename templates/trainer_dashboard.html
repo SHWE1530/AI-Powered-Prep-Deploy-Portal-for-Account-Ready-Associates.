@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Trainer Dashboard — PrepDeployPortal{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Trainer Mock Interview &amp; Mission Studio</h1>
+    <p class="muted">Manage assigned associates, publish mock interviews, and review Digital Twin submissions.</p>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="label">Assigned Associates</div><div class="value">{{ associate_rows|length }}</div></div>
+  <div class="stat-card"><div class="label">Trainer Workload</div><div class="value">{{ workload }} / {{ max_workload }}</div></div>
+  <div class="stat-card"><div class="label">Pending Interview Reviews</div><div class="value" style="color:var(--warning);">{{ pending_interview_reviews }}</div></div>
+  <div class="stat-card"><div class="label">Pending Mission Reviews</div><div class="value" style="color:var(--accent-secondary);">{{ pending_mission_evals }}</div></div>
+</div>
+
+<div class="card">
+  <h2>My Assigned Associates</h2>
+  {% if associate_rows %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Associate</th>
+            <th>Target Client</th>
+            <th>Readiness DNA</th>
+            <th>Interview Status</th>
+            <th>Latest Score</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in associate_rows %}
+            <tr>
+              <td><strong>{{ row.profile.user.name }}</strong><br><span class="muted">{{ row.profile.user.email }}</span></td>
+              <td>{{ row.ctx.client_account.name if row.ctx.client_account else "No Client Assigned" }}</td>
+              <td><strong>{{ row.dna.overall_score }}%</strong> <span class="badge badge-info">{{ row.dna.status_label }}</span></td>
+              <td>
+                {% if row.latest_interview %}
+                  <span class="badge badge-info">{{ row.latest_interview.status }}</span>
+                {% else %}
+                  <span class="muted">Not Generated</span>
+                {% endif %}
+              </td>
+              <td>{{ row.latest_interview.score ~ '%' if row.latest_interview and row.latest_interview.score is not none else "—" }}</td>
+              <td>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  {% if row.latest_interview %}
+                    <a class="btn" href="{{ url_for('trainer.interview_detail', interview_id=row.latest_interview.id) }}">Open Interview</a>
+                    {% if row.latest_interview.status == 'DRAFT' %}
+                      <form method="POST" action="{{ url_for('trainer.publish_questions', interview_id=row.latest_interview.id) }}" onsubmit="return handleSubmitWithLoading(this, 'Publishing...')">
+                        <button type="submit" class="btn btn-success">Publish to Associate</button>
+                      </form>
+                    {% endif %}
+                  {% endif %}
+                  {% if row.ctx.client_account %}
+                    <form method="POST" action="{{ url_for('trainer.generate_interview') }}" onsubmit="return handleSubmitWithLoading(this, 'Generating AI Questions...')">
+                      <input type="hidden" name="associate_id" value="{{ row.profile.id }}" />
+                      <button type="submit" class="btn btn-purple">Generate Questions</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No associates are currently assigned to you. Contact an administrator.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Digital Twin Mission Submissions</h2>
+  {% for sub in mission_submissions %}
+    <div class="list-item">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <div>
+          <strong>{{ sub.associate.user.name }}</strong> — {{ sub.mission.title }} ({{ sub.client_account.name }})
+          <div class="muted">AI Score: {{ sub.ai_score if sub.ai_score is not none else "—" }}% · Status: {{ sub.status }}</div>
+        </div>
+      </div>
+      <p style="margin:8px 0; padding:8px; background:#FFFFFF; border:1px solid var(--border); border-radius:6px;">{{ sub.response_text }}</p>
+      <form method="POST" action="{{ url_for('trainer.evaluate_mission_submission', submission_id=sub.id) }}" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end;">
+        <div class="form-group" style="max-width:140px; margin-bottom:0;">
+          <label>Trainer Score</label>
+          <input type="number" name="trainer_score" min="0" max="100" value="{{ sub.trainer_score if sub.trainer_score is not none else (sub.ai_score or 80) }}" required />
+        </div>
+        <div class="form-group" style="flex:1; min-width:220px; margin-bottom:0;">
+          <label>Trainer Feedback</label>
+          <input name="trainer_feedback" value="{{ sub.trainer_feedback }}" placeholder="Publish trainer review..." required />
+        </div>
+        <button type="submit" class="btn btn-success">Publish Review</button>
+      </form>
+    </div>
+  {% else %}
+    <p class="muted">No Digital Twin mission submissions from assigned associates yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

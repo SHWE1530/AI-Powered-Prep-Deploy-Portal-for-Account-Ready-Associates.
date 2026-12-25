@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}PrepDeployPortal — Role Portals{% endblock %}
+{% block public_content %}
+<section class="hero">
+  <span class="badge badge-purple">Autonomous Deployment Readiness Platform</span>
+  <h1>PrepDeployPortal</h1>
+  <p>
+    Enterprise associate readiness powered by Readiness DNA, AI-guided client matching,
+    Client Digital Twin virtual missions, and trainer-led mock interviews.
+  </p>
+</section>
+
+<section class="portal-grid">
+  <div class="portal-card">
+    <div>
+      <span class="badge badge-info">ADMIN PORTAL</span>
+      <h2>Admin &amp; Automation Console</h2>
+      <p>
+        Configure clients, trainers, Readiness DNA weights, Digital Twin missions,
+        AI automatic assignment, and monitor automation events &amp; email notifications.
+      </p>
+    </div>
+    <a class="btn" href="{{ url_for('auth.login', portal='admin') }}">Admin Login →</a>
+  </div>
+
+  <div class="portal-card">
+    <div>
+      <span class="badge badge-success">ASSOCIATE PORTAL</span>
+      <h2>Associate Readiness Hub</h2>
+      <p>
+        Track your Deployment Readiness DNA, close skill gaps with AI learning plans,
+        complete Client Digital Twin missions, and take assessments &amp; mock interviews.
+      </p>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <a class="btn btn-success" href="{{ url_for('auth.login', portal='associate') }}">Associate Login →</a>
+      <a class="btn btn-secondary" href="{{ url_for('auth.register') }}">Register</a>
+    </div>
+  </div>
+
+  <div class="portal-card">
+    <div>
+      <span class="badge badge-purple">TRAINER PORTAL</span>
+      <h2>Trainer Interview &amp; Mission Studio</h2>
+      <p>
+        Review assigned associates, generate &amp; publish AI mock interviews,
+        evaluate Digital Twin mission submissions, and publish readiness feedback.
+      </p>
+    </div>
+    <a class="btn btn-purple" href="{{ url_for('auth.login', portal='trainer') }}">Trainer Login →</a>
+  </div>
+</section>
+{% endblock %}

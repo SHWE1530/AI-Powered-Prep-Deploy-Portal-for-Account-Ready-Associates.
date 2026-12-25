@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Assignment Intelligence — PrepDeployPortal{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('admin.dashboard') }}">Admin Overview</a> <span>/</span> <span>Assignment Intelligence</span>
+</nav>
+<div class="page-header">
+  <div>
+    <h1>AI Automatic Assignment Intelligence</h1>
+    <p class="muted">
+      Automation Status:
+      <span class="badge {{ 'badge-success' if settings.auto_assignment_enabled else 'badge-warning' }}">
+        {{ "ENABLED" if settings.auto_assignment_enabled else "DISABLED" }}
+      </span>
+    </p>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('admin.settings') }}">Configure Automation</a>
+</div>
+
+<div class="card">
+  <h2>Assignment Candidates &amp; Eligible Client Ranking</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Associate</th>
+          <th>Current Assignment</th>
+          <th>Top Eligible Client &amp; Score</th>
+          <th>Top Eligible Trainer</th>
+          <th>Auto-Assign</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in candidates %}
+          <tr>
+            <td><strong>{{ c.profile.user.name }}</strong><br><span class="muted">Skills: {{ c.profile.get_skills()|join(", ") or "None" }}</span></td>
+            <td>
+              {% if c.active_ca %}
+                <strong>{{ c.active_ca.client_account.name }}</strong>
+                <div class="muted">Trainer: {{ c.active_ta.trainer.name if c.active_ta else "None" }}</div>
+                <span class="badge badge-info">{{ c.active_ca.assignment_source }}</span>
+              {% else %}
+                <span class="badge badge-warning">Pending Assignment</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if c.eligible_clients %}
+                <strong>{{ c.eligible_clients[0].client.name }}</strong> ({{ c.eligible_clients[0].score }}%)
+                <div class="muted">{{ c.eligible_clients[0].reason }}</div>
+              {% else %}
+                <span class="badge badge-danger">No Eligible Client</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if c.eligible_trainers %}
+                <strong>{{ c.eligible_trainers[0].trainer.name }}</strong> ({{ c.eligible_trainers[0].score }}%)
+                <div class="muted">Load: {{ c.eligible_trainers[0].workload }}/{{ c.eligible_trainers[0].max_workload }}</div>
+              {% else %}
+                <span class="badge badge-warning">No Eligible Trainer</span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="POST" action="{{ url_for('admin.auto_assign_associate', associate_id=c.profile.id) }}">
+                <button type="submit" class="btn">Run Auto-Assign</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Manual Admin Override (Audit-Logged)</h2>
+    <form method="POST" action="{{ url_for('admin.assign_override') }}" data-confirm="Apply manual override assignment? This will be recorded in the audit trail." onsubmit="return handleSubmitWithLoading(this, 'Applying Override...')">
+      <div class="form-group">
+        <label>Associate</label>
+        <select name="associate_id" required>
+          {% for c in candidates %}
+            <option value="{{ c.profile.id }}">{{ c.profile.user.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Client Account</label>
+        <select name="client_account_id" required>
+          {% for acc in accounts %}
+            <option value="{{ acc.id }}">{{ acc.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Trainer</label>
+        <select name="trainer_id" required>
+          {% for t in trainers %}
+            <option value="{{ t.id }}">{{ t.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Mandatory Override Reason</label>
+        <input name="override_reason" placeholder="e.g. Urgent client ramp-up requirement" required />
+      </div>
+      <button type="submit" class="btn btn-purple">Apply Admin Override</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Assignment History</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Associate</th><th>Client</th><th>Source</th><th>Score</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for h in history %}
+            <tr>
+              <td>{{ h.associate.user.name }}</td>
+              <td>{{ h.client_account.name }}</td>
+              <td><span class="badge badge-purple">{{ h.assignment_source }}</span></td>
+              <td>{{ h.matching_score if h.matching_score is not none else "—" }}%</td>
+              <td><span class="badge {{ 'badge-success' if h.status == 'ACTIVE' else 'badge-info' }}">{{ h.status }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

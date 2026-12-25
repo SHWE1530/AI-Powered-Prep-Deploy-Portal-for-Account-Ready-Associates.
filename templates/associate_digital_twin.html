@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Client Digital Twin — PrepDeployPortal{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Client Digital Twin &amp; Virtual Missions</h1>
+    <p class="muted">Simulated enterprise scenarios grounded in your assigned client's environment.</p>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('associate.dashboard') }}">← Back to Readiness Hub</a>
+</div>
+
+{% if not ctx.client_account %}
+  <div class="flash flash-warning">No target client has been assigned yet. Contact your administrator to unlock your Digital Twin.</div>
+{% else %}
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <h2>{{ ctx.client_account.name }} — {{ ctx.client_account.target_role }}</h2>
+        <p class="muted">Domain: {{ ctx.client_account.industry_domain }} · Readiness Alignment: <strong>{{ dna.overall_score }}%</strong> ({{ dna.status_label }})</p>
+      </div>
+      <span class="badge badge-info">Pass Mark: {{ ctx.client_account.pass_mark }}%</span>
+    </div>
+    <div class="pill-row" style="margin-top:10px;">
+      {% for t in ctx.required_technologies %}<span class="badge badge-info">{{ t }}</span>{% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Active Virtual Missions ({{ missions|length }})</h2>
+    {% for m in missions %}
+      {% set sub = submissions_by_mission.get(m.id) %}
+      <div class="list-item">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong>{{ m.title }}</strong>
+            <span class="badge badge-purple">{{ m.mission_type }} · {{ m.difficulty }}</span>
+          </div>
+          {% if sub %}
+            <span class="badge badge-success">{{ sub.status }} ({{ sub.evaluation_source }})</span>
+          {% else %}
+            <span class="badge badge-warning">Pending Submission</span>
+          {% endif %}
+        </div>
+        <p style="margin-top:8px;">{{ m.scenario_description }}</p>
+        <p class="muted" style="margin-top:6px;"><strong>Evaluation Criteria:</strong> {{ m.get_criteria()|join(" · ") }}</p>
+
+        {% if sub %}
+          <div style="margin-top:10px; padding:10px; background:#FFFFFF; border:1px solid var(--border); border-radius:8px;">
+            <strong>Your Latest Submission:</strong>
+            <p class="muted">{{ sub.response_text }}</p>
+            {% if sub.ai_score is not none %}
+              <p style="margin-top:6px;"><strong>AI Score:</strong> {{ sub.ai_score }}% — <span class="muted">{{ sub.ai_feedback }}</span></p>
+            {% endif %}
+            {% if sub.trainer_score is not none %}
+              <p style="margin-top:6px;"><strong>Trainer Reviewed Score:</strong> {{ sub.trainer_score }}% — <span class="muted">{{ sub.trainer_feedback }}</span></p>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('associate.submit_digital_twin_mission', mission_id=m.id) }}" style="margin-top:12px;" onsubmit="return handleSubmitWithLoading(this, 'Submitting & Evaluating...')">
+          <div class="form-group">
+            <label>{{ "Resubmit Solution" if sub else "Your Solution & Root-Cause Analysis" }}</label>
+            <textarea name="response_text" rows="3" placeholder="Explain root cause, architecture/DB fix, and error handling..." required></textarea>
+          </div>
+          <button type="submit" class="btn">Submit Mission Response</button>
+        </form>
+      </div>
+    {% else %}
+      <p class="muted">No published virtual missions for {{ ctx.client_account.name }} yet.</p>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}
